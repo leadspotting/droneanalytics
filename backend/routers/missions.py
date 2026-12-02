@@ -9,6 +9,7 @@ from models import GPSCoordinate
 from pathlib import Path
 import csv
 import math
+from uuid import uuid4
 from backend.services.telemetry import _build_projection_mosaic, _mosaic_projection_data, _parse_csv, _row_to_footprint
 from backend.config import MAX_CSV_UPLOAD_BYTES, MAX_HEATMAP_CELLS
 from backend.state import _missions
@@ -26,6 +27,9 @@ async def list_missions():
         first = rows[0]
         result.append({
             "mission_id":   mid,
+            "file_id": first.get("_file_id"),
+            "filename": first.get("_filename"),
+            "original_mission_id": first.get("Mission_ID", mid),
             "drone_id":     first.get("Drone_ID", ""),
             "operator_id":  first.get("Operator_ID", ""),
             "from":         first.get("Takeoff_Location", ""),
@@ -289,9 +293,7 @@ async def project_gps_to_pixel(
     }
 
 
-@router.post("/upload")
-async def upload_csv(file: UploadFile = File(...)):
-    """Accept a CSV or SRT upload, parse it, and replace the in-memory dataset."""
+async def _parse_upload(file: UploadFile):
     filename = (file.filename or "").lower()
     raw = await file.read(MAX_CSV_UPLOAD_BYTES + 1)
     if len(raw) > MAX_CSV_UPLOAD_BYTES:
@@ -310,11 +312,40 @@ async def upload_csv(file: UploadFile = File(...)):
             raise HTTPException(status_code=400, detail="Only CSV or SRT files are accepted.")
     except (ValueError, csv.Error) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    _missions.clear()
-    _missions.update(parsed)
-    total = sum(len(v) for v in _missions.values())
-    return {
-        "status": "ok",
-        "missions": list(_missions.keys()),
-        "total_rows": total,
-    }
+    return parsed
+
+
+@router.post("/upload")
+async def upload_csv(file: UploadFile | None = File(None), files: list[UploadFile] | None = File(None)):
+    incoming = ([file] if file else []) + (files or [])
+    if not incoming:
+        raise HTTPException(status_code=400, detail="Select at least one file.")
+    pending = {}
+    # Validate the whole batch before changing the active dataset.
+    for item in incoming:
+        parsed = await _parse_upload(item)
+        file_id = uuid4().hex
+        for original, rows in parsed.items():
+            mid = original
+            if mid in _missions or mid in pending or '/' in mid:
+                mid = uuid4().hex
+            for row in rows:
+                row['_file_id'] = file_id
+                row['_filename'] = item.filename
+            pending[mid] = rows
+    # No await between collision check and commit for the final batch.
+    for mid in list(pending):
+        if mid in _missions:
+            pending[uuid4().hex] = pending.pop(mid)
+    _missions.update(pending)
+    return {"status": "ok", "missions": list(pending), "total_rows": sum(map(len, pending.values()))}
+
+
+@router.delete("/upload/{file_id}")
+async def delete_upload(file_id: str):
+    ids = [mid for mid, rows in _missions.items() if rows and rows[0].get('_file_id') == file_id]
+    if not ids:
+        raise HTTPException(status_code=404, detail="File not found.")
+    for mid in ids:
+        del _missions[mid]
+    return {"status": "ok", "missions": ids}
