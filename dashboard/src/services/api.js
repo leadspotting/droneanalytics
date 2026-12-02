@@ -155,7 +155,7 @@ export async function projectGpsToPixel({ missionId, target, lat, lon, imageWidt
 
 export async function uploadMissionCsv(file) {
   const formData = new FormData();
-  formData.append('file', file);
+  (Array.isArray(file) ? file : [file]).forEach(item => formData.append('files', item));
 
   const response = await fetch('/upload', {
     method: 'POST',
