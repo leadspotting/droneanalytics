@@ -903,3 +903,15 @@ html[dir="rtl"] .leaflet-popup-content { direction: rtl; text-align: right; }
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* Telemetry file management: keep the existing panel physically left. */
+.main { direction: ltr; }
+.telemetry-files .upload-btn { width: 100%; }
+.telemetry-drop { border: 1px dashed var(--border); border-radius: 8px; padding: 12px; margin: 10px 0; text-align: center; color: var(--muted); font-size: 12px; }
+.telemetry-group { border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-top: 8px; }
+.telemetry-file-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.telemetry-file-heading strong { overflow-wrap: anywhere; min-width: 0; }
+.telemetry-group button { color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px; cursor: pointer; }
+.telemetry-mission { display: block; width: 100%; margin-top: 5px; text-align: start; overflow-wrap: anywhere; }
+.telemetry-mission[aria-pressed='true'] { outline: 2px solid #3b82f6; }
+.telemetry-files p { overflow-wrap: anywhere; font-size: 12px; }
