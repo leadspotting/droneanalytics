@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import TelemetryFiles from './TelemetryFiles';
 import GsdCalculator from './GsdCalculator';
 import Stats from './Stats';
 import { TaskSectionHeader } from './TaskGuide';
 import { runRenderJob } from '../../services/api';
 
 export default function Sidebar({
+  telemetryMissions = [], onTelemetrySelect, onTelemetryUpload, telemetryStatus, onTelemetryDelete,
   fpData,
   hmData,
   layers,
@@ -395,7 +397,8 @@ export default function Sidebar({
         : null;
 
   return (
-    <div className="panel">
+    <div className="panel" dir={lang === "he" ? "rtl" : "ltr"}>
+      <TelemetryFiles missions={telemetryMissions} selected={selectedMission} lang={lang} onSelect={onTelemetrySelect} onUpload={onTelemetryUpload} onDelete={onTelemetryDelete} status={telemetryStatus} />
       <div className="panel-section">
         <TaskSectionHeader lang={lang} taskKey="footprint" />
         <TaskSectionHeader lang={lang} taskKey="heatmap" />
