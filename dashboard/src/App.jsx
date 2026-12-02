@@ -381,10 +381,10 @@ export default function App() {
       const missionsData = await fetchMissions();
       setUploadStatus(`${t('uploadSucceed')} (${uploadData.total_rows})`);
       setMissions(missionsData);
-      setSelectedMission(missionsData[0]?.mission_id ?? '');
+      setSelectedMission(current => missionsData.some(m => m.mission_id === current) ? current : (missionsData[0]?.mission_id ?? ''));
       setMissionRevision((revision) => revision + 1);
-    } catch {
-      setUploadStatus(t('uploadFail'));
+    } catch (error) {
+      setUploadStatus(`${t('uploadFail')}: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -511,6 +511,20 @@ export default function App() {
 
       <div className="main">
         <Sidebar
+          telemetryMissions={missions}
+          onTelemetrySelect={setSelectedMission}
+          onTelemetryUpload={handleUpload}
+          telemetryStatus={uploadStatus}
+          onTelemetryDelete={async (id) => {
+            try {
+              const response = await fetch(`/upload/${encodeURIComponent(id)}`, { method: "DELETE" });
+              if (!response.ok) throw new Error("Delete failed");
+              const remaining = await fetchMissions();
+              setMissions(remaining);
+              setSelectedMission(current => remaining.some(m => m.mission_id === current) ? current : (remaining[0]?.mission_id ?? ""));
+              setMissionRevision(r => r + 1);
+            } catch (error) { setUploadStatus(error.message); }
+          }}
           fpData={fpData}
           hmData={hmData}
           layers={layers}
