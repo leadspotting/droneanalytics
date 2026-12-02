@@ -17,9 +17,9 @@ export default function Header({
   const fileRef = useRef(null);
 
   function handleFileChange(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    onUpload(file);
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    onUpload(files);
     event.target.value = '';
   }
 
@@ -40,7 +40,7 @@ export default function Header({
             <option value="">{t('selectOpt')}</option>
             {missions.map((mission) => (
               <option key={mission.mission_id} value={mission.mission_id}>
-                {mission.mission_id} - {mission.drone_id} ({mission.waypoints})
+                {mission.original_mission_id || mission.mission_id} - {mission.drone_id} ({mission.waypoints})
               </option>
             ))}
           </select>
@@ -64,7 +64,8 @@ export default function Header({
             ref={fileRef}
             type="file"
             id="fileInput"
-            accept=".csv"
+            accept=".csv,.srt"
+            multiple
             style={{ display: 'none' }}
             onChange={handleFileChange}
           />
